@@ -21,3 +21,8 @@ X-Plane 12.4.4+ plugin (C++20, XPLM 4.4.0) for upset recovery training. See READ
 - The controller works in angular acceleration, scaled by the aircraft's inertia, so do not tune it for one aircraft.
 - Dependencies are pinned in `CMakeLists.txt`.
 - The plugin must stay portable to macOS, Windows and Linux.
+- A new dependency also needs its license in `THIRD_PARTY_NOTICES.md`.
+
+## Releases
+
+Set the version in `CMakeLists.txt` (`project(VERSION)` and `UPSET_VERSION_SUFFIX`), push, and wait for GitHub Actions. Publish the `xplane-upset` artifact of that exact commit as a zip, tagged `v<version>`.

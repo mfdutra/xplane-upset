@@ -5,6 +5,7 @@ set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "")
 
 project(xplane-upset VERSION 0.1.0 LANGUAGES C CXX)
+set(UPSET_VERSION_SUFFIX "-beta.1")  # empty for a final release
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -67,7 +68,7 @@ target_link_libraries(upset_plugin PRIVATE upset_core)
 target_include_directories(upset_plugin SYSTEM PRIVATE ${xpsdk_SOURCE_DIR}/CHeaders/XPLM)
 target_compile_definitions(upset_plugin PRIVATE
   XPLM200 XPLM210 XPLM300 XPLM301 XPLM303 XPLM400 XPLM410 XPLM411 XPLM420 XPLM430 XPLM440
-  UPSET_VERSION="${PROJECT_VERSION}")
+  UPSET_VERSION="${PROJECT_VERSION}${UPSET_VERSION_SUFFIX}")
 
 if(APPLE)
   set(PLATFORM_DIR mac_x64)
@@ -93,7 +94,8 @@ file(GLOB WEB_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/web/*)
 add_custom_target(web_files ALL
   COMMAND ${CMAKE_COMMAND} -E make_directory ${PLUGIN_DIR}/web
   COMMAND ${CMAKE_COMMAND} -E copy_if_different ${WEB_FILES} ${PLUGIN_DIR}/web
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/LICENSE ${PLUGIN_DIR}
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/LICENSE
+          ${CMAKE_SOURCE_DIR}/LICENSE-EXCEPTION.md ${CMAKE_SOURCE_DIR}/THIRD_PARTY_NOTICES.md ${PLUGIN_DIR}
   VERBATIM)
 add_dependencies(upset_plugin web_files)
 

@@ -8,6 +8,26 @@ Requires X-Plane 12.4.4 or newer on macOS, Windows or Linux.
 
 ![Upset Trainer during a recovery: the control window on the left and the g meter in the center, at +1.6 g](snapshots/screenshot1.jpg)
 
+## Install
+
+This is a beta. It has been flown on macOS. The Windows and Linux versions pass the automated tests but have not been tried in X-Plane yet, so [reports](https://github.com/mfdutra/xplane-upset/issues) are welcome.
+
+1. Download the zip file from the [releases page](https://github.com/mfdutra/xplane-upset/releases) and unzip it.
+2. Quit X-Plane.
+3. Copy the `xplane-upset` folder into `Resources/plugins` in your X-Plane 12 folder.
+4. On a Mac, follow the step below.
+5. Start X-Plane.
+
+### Mac: allow the plugin
+
+The plugin is not signed with an Apple developer certificate, so macOS may block it after a download. If you trust this download, remove the block in Terminal, using the path of your own X-Plane folder:
+
+```bash
+xattr -dr com.apple.quarantine "/path/to/X-Plane 12/Resources/plugins/xplane-upset"
+```
+
+This affects only the plugin's folder.
+
 ## Use
 
 Open **Plugins > Upset Trainer > Show/Hide Window**.
@@ -54,4 +74,6 @@ Quit X-Plane before installing. GitHub Actions builds all three platforms and co
 
 ## License
 
-Licensed under the GNU General Public License, version 3. See [LICENSE](LICENSE).
+Licensed under the GNU General Public License, version 3 (see [LICENSE](LICENSE)), with an [additional permission](LICENSE-EXCEPTION.md) to combine it with X-Plane and its SDK.
+
+Licenses of the included libraries are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
