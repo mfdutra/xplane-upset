@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upset Trainer</title>
+<style>
+:root { color-scheme: dark; --bg:#14181d; --panel:#1e242b; --line:#333c46; --text:#eef1f4;
+  --dim:#a3aeb9; --accent:#5cb3ff; --go:#3fbf7f; --warn:#ffb84d; --stop:#e5484d; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 system-ui, sans-serif; }
+main { max-width:960px; margin:0 auto; padding:12px; display:grid; gap:12px;
+  grid-template-columns:repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items:start; }
+section { background:var(--panel); border-radius:8px; padding:12px 14px; }
+.wide { grid-column:1 / -1; }
+h2 { font-size:16px; margin:0 0 8px; }
+button, input, select { font:inherit; color:inherit; background:#2a323b; border:1px solid var(--line);
+  border-radius:6px; min-height:40px; }
+button { padding:0 14px; cursor:pointer; }
+button:disabled { opacity:.45; cursor:default; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+#bar { position:sticky; top:0; z-index:1; border-radius:0 0 8px 8px; box-shadow:0 4px 12px #0008; }
+#status { font-size:18px; font-weight:600; }
+#status[data-kind=armed] { color:var(--go); }
+#status[data-kind=active] { color:var(--warn); }
+#message { color:var(--warn); min-height:1.4em; }
+.actions { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+.actions button { font-weight:600; min-height:48px; padding:0 6px; }
+#trigger { background:#6b4a10; border-color:#a5731b; }
+#stop { background:#7c2226; border-color:var(--stop); }
+#flight { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px 12px; margin:10px 0 0; }
+#flight div { display:flex; justify-content:space-between; }
+dt, .unit, .hint { color:var(--dim); } dd { margin:0; font-variant-numeric:tabular-nums; }
+.row { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; flex-wrap:wrap; }
+.row > label { flex:1 1 110px; }
+.stepper { display:inline-flex; align-items:center; gap:4px; }
+.stepper button { width:36px; padding:0; }
+.stepper input { width:74px; text-align:right; padding:0 6px; appearance:textfield; -moz-appearance:textfield; }
+.stepper input::-webkit-inner-spin-button { display:none; }
+.unit { width:30px; font-size:13px; }
+select { padding:0 8px; }
+.toggle { display:flex; align-items:center; gap:10px; min-height:44px; font-weight:600; }
+.toggle input { width:22px; height:22px; min-height:0; accent-color:var(--accent); }
+.off { opacity:.45; }
+.hint { font-size:13px; margin:4px 0; }
+table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+th, td { text-align:left; padding:6px 10px 6px 0; border-top:1px solid var(--line); white-space:nowrap; }
+th { color:var(--dim); font-weight:500; border:0; } .scroll { overflow-x:auto; }
+#pin { font-size:26px; font-weight:600; letter-spacing:.12em; }
+#login { max-width:320px; margin:15vh auto; } #login input { width:100%; font-size:24px; text-align:center; margin:8px 0; }
+#login button { width:100%; } [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<section id="login" hidden>
+  <form>
+    <h2><label for="pinInput">Enter the PIN shown in X-Plane</label></h2>
+    <input id="pinInput" inputmode="numeric" autocomplete="off" maxlength="6" required>
+    <button>Connect</button>
+    <p id="loginError" class="hint" role="alert"></p>
+  </form>
+</section>
+
+<main id="app" hidden>
+  <section id="bar" class="wide">
+    <div id="status" role="status">Connecting…</div>
+    <div id="message"></div>
+    <div class="actions">
+      <button id="arm">Arm triggers</button>
+      <button id="trigger">Upset now</button>
+      <button id="stop">Stop</button>
+    </div>
+    <dl id="flight"></dl>
+  </section>
+
+  <section>
+    <h2>Upset</h2>
+    <div class="row"><label for="method">Method</label>
+      <select id="method" data-key="method"><option value="push">Push over time</option><option value="jump">Jump instantly</option></select></div>
+    <div data-num="onsetSec" data-label="Push duration" data-unit="s" data-step="0.5" data-if="method=push"></div>
+    <p class="hint">A push takes longer if needed to stay within the g limits.</p>
+    <label class="toggle"><input type="checkbox" data-key="pitchEnabled">Pitch</label>
+    <div data-num="pitchMinDeg" data-label="Pitch from" data-unit="°" data-step="5" data-if="pitchEnabled"></div>
+    <div data-num="pitchMaxDeg" data-label="Pitch to" data-unit="°" data-step="5" data-if="pitchEnabled"></div>
+    <p class="hint">Positive is nose up, negative is nose down.</p>
+    <label class="toggle"><input type="checkbox" data-key="bankEnabled">Bank</label>
+    <div data-num="bankMinDeg" data-label="Bank from" data-unit="°" data-step="5" data-if="bankEnabled"></div>
+    <div data-num="bankMaxDeg" data-label="Bank to" data-unit="°" data-step="5" data-if="bankEnabled"></div>
+    <div class="row" data-if="bankEnabled"><label for="dir">Direction</label>
+      <select id="dir" data-key="bankDirection"><option value="random">Random</option><option value="left">Left</option><option value="right">Right</option></select></div>
+    <p class="hint">Each upset picks random values within these ranges.</p>
+  </section>
+
+  <section>
+    <h2>Triggers</h2>
+    <label class="toggle"><input type="checkbox" data-key="timerTrigger">Timer</label>
+    <div data-num="timerMinSec" data-label="At least" data-unit="s" data-step="10" data-if="timerTrigger"></div>
+    <div data-num="timerMaxSec" data-label="At most" data-unit="s" data-step="10" data-if="timerTrigger"></div>
+    <label class="toggle"><input type="checkbox" data-key="altitudeTrigger">Crossing an altitude</label>
+    <div data-num="triggerAltitudeFt" data-label="Indicated altitude" data-unit="ft" data-step="500" data-if="altitudeTrigger"></div>
+    <div class="row" data-if="altitudeTrigger"><label for="cross">When</label>
+      <select id="cross" data-key="crossing"><option value="either">Climbing or descending</option><option value="climbing">Climbing</option><option value="descending">Descending</option></select></div>
+    <p class="hint">Triggers work only while armed. The timer restarts after each recovery.</p>
+  </section>
+
+  <section>
+    <h2>Safety</h2>
+    <div data-num="floorAglFt" data-label="Minimum height above ground" data-unit="ft" data-step="500"></div>
+    <div data-num="maxG" data-label="Stop pushing above" data-unit="g" data-step="0.5"></div>
+    <div data-num="minG" data-label="Stop pushing below" data-unit="g" data-step="0.5"></div>
+    <label class="toggle"><input type="checkbox" data-key="disconnectAutopilot">Disconnect the autopilot</label>
+  </section>
+
+  <section>
+    <h2>Recovery g meter</h2>
+    <label class="toggle"><input type="checkbox" data-key="gMeter">Show in the center of the screen</label>
+    <div data-num="gMeterMin" data-label="Lowest allowed" data-unit="g" data-step="0.1" data-if="gMeter"></div>
+    <div data-num="gMeterMax" data-label="Highest allowed" data-unit="g" data-step="0.1" data-if="gMeter"></div>
+    <p class="hint">Appears in X-Plane during each recovery. It turns red outside these limits.</p>
+  </section>
+
+  <section id="network" hidden>
+    <h2>Instructor device</h2>
+    <label class="toggle"><input type="checkbox" id="lan">Allow access from the network</label>
+    <div id="lanInfo">
+      <p>On the other device, open <strong id="lanUrl"></strong> and enter this PIN:</p>
+      <div id="pin"></div>
+    </div>
+    <p id="lanError" class="hint" role="alert"></p>
+  </section>
+
+  <section class="wide">
+    <h2>Results</h2>
+    <p id="noHistory" class="hint">No upsets yet.</p>
+    <div class="scroll"><table id="history" hidden>
+      <thead><tr><th>Trigger<th>Pitch<th>Bank<th>Recovery<th>Altitude lost<th>g range<th>Max speed<th>Note</thead><tbody></tbody>
+    </table></div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let config = null, revision = null, armed = false, pending = 0;
+
+const api = async (path, body) => {
+  const r = await fetch('/api/' + path, body === undefined ? {} :
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await r.json();
+  if (!r.ok) throw Object.assign(new Error(data.error), { status: r.status });
+  return data;
+};
+
+// Number fields are declared as <div data-num=...> and built here.
+$$('[data-num]').forEach(row => {
+  const { num, label, unit, step } = row.dataset;
+  row.className = 'row';
+  row.innerHTML = `<label for="${num}">${label}</label><span class="stepper">
+    <button type="button" aria-label="Decrease ${label}">−</button>
+    <input id="${num}" type="number" step="any" data-key="${num}">
+    <button type="button" aria-label="Increase ${label}">+</button><span class="unit">${unit}</span></span>`;
+  const input = row.querySelector('input');
+  row.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => {
+    input.value = +(Number(input.value) + (i ? 1 : -1) * step).toFixed(2);
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }));
+});
+
+const showConfig = () => {
+  $$('[data-key]').forEach(el => {
+    const v = config[el.dataset.key];
+    if (el.type === 'checkbox') el.checked = v;
+    else if (el !== document.activeElement || el.tagName === 'SELECT') el.value = v;
+  });
+  $$('[data-if]').forEach(el => {
+    const [key, want] = el.dataset.if.split('=');
+    const on = want ? config[key] === want : config[key];
+    el.classList.toggle('off', !on);
+    el.querySelectorAll('input,select,button').forEach(c => c.disabled = !on);
+  });
+};
+
+// Moving one end of a range past the other takes the other along.
+const pairs = [['pitchMinDeg', 'pitchMaxDeg'], ['bankMinDeg', 'bankMaxDeg'], ['timerMinSec', 'timerMaxSec']];
+const keepOrder = key => pairs.filter(p => p.includes(key)).forEach(([lo, hi]) => {
+  if (config[lo] > config[hi]) config[key === lo ? hi : lo] = config[key];
+});
+
+document.addEventListener('change', async e => {
+  const key = e.target.dataset.key;
+  if (!key || !config) return;
+  const value = e.target.type === 'checkbox' ? e.target.checked
+    : e.target.type === 'number' ? e.target.valueAsNumber : e.target.value;
+  if (Number.isNaN(value)) { e.target.value = config[key]; return; }
+  config[key] = value;
+  keepOrder(key);
+  pending++;
+  try {
+    const saved = await api('config', config);
+    if (pending === 1) { config = saved; e.target.value = saved[key]; showConfig(); }
+  } catch (err) { handleError(err); } finally { pending--; }
+});
+
+const send = action => api('action', { action }).then(poll, handleError);
+$('#arm').onclick = () => send(armed ? 'disarm' : 'arm');
+$('#trigger').onclick = () => send('trigger');
+$('#stop').onclick = () => send('stop');
+$('#lan').onchange = e => api('network', { enabled: e.target.checked }).then(poll, handleError);
+
+const fmt = (v, digits = 0) => Number(v).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const bank = v => Math.abs(v) < .5 ? '0°' : `${fmt(Math.abs(v))}° ${v < 0 ? 'L' : 'R'}`;
+const setText = (sel, t) => { const el = $(sel); if (el.textContent !== t) el.textContent = t; };
+let shownHistory = '';
+
+const show = s => {
+  $('#login').hidden = true; $('#app').hidden = false;
+  armed = s.armed;
+  const [kind, text] = s.phase === 'upsetting' ? ['active', 'Upset in progress']
+    : s.phase === 'recovering' ? ['active', 'Recovering'] : armed ? ['armed', 'Armed'] : ['', 'Disarmed'];
+  $('#status').dataset.kind = kind;
+  setText('#status', text); setText('#message', s.message);
+  setText('#arm', armed ? 'Disarm' : 'Arm triggers');
+  $('#trigger').disabled = s.phase !== 'idle';
+  const f = s.flight;
+  $('#flight').innerHTML = [['Altitude', fmt(f.altitudeFt) + ' ft'], ['Height', fmt(f.aglFt) + ' ft'], ['IAS', fmt(f.iasKt) + ' kt'],
+    ['Pitch', fmt(f.pitchDeg) + '°'], ['Bank', bank(f.bankDeg)], ['Load', fmt(f.g, 1) + ' g']]
+    .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+
+  if (!pending && revision !== s.configRevision) { config = s.config; revision = s.configRevision; showConfig(); }
+
+  $('#network').hidden = !s.local;
+  if (s.network) {
+    $('#lan').checked = s.network.enabled; $('#lanInfo').hidden = !s.network.enabled;
+    setText('#lanUrl', s.network.url || 'this computer’s address, port 8687');
+    setText('#pin', s.network.pin); setText('#lanError', s.network.error);
+  }
+
+  const h = JSON.stringify(s.history);
+  if (h !== shownHistory) {
+    shownHistory = h;
+    $('#history').hidden = !s.history.length; $('#noHistory').hidden = !!s.history.length;
+    $('#history tbody').replaceChildren(...s.history.map(r => {
+      const tr = document.createElement('tr');
+      tr.append(...[r.trigger, fmt(r.pitchDeg) + '°', bank(r.bankDeg), r.recovered ? fmt(r.recoverySec, 1) + ' s' : 'Not recovered',
+        fmt(r.altitudeLostFt) + ' ft', `${fmt(r.minG, 1)} to ${fmt(r.maxG, 1)}`, fmt(r.maxIasKt) + ' kt', r.note]
+        .map(t => Object.assign(document.createElement('td'), { textContent: t })));
+      return tr;
+    }));
+  }
+};
+
+const handleError = err => {
+  if (err.status === 401) {
+    if ($('#login').hidden) { $('#login').hidden = false; $('#app').hidden = true; $('#pinInput').focus(); }
+  } else if (err.status) setText('#message', err.message);
+  else { setText('#status', 'No connection to X-Plane'); $('#status').dataset.kind = ''; }
+};
+$('#login form').onsubmit = async e => {
+  e.preventDefault();
+  try { await api('login', { pin: $('#pinInput').value.trim() }); setText('#loginError', ''); revision = null; await poll(); }
+  catch (err) { setText('#loginError', err.message); }
+  $('#pinInput').value = '';
+};
+
+const poll = () => api('state').then(show).catch(handleError);
+const loop = () => poll().finally(() => setTimeout(loop, 250));
+loop();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+/build*/
+.DS_Store
+.cache/
+compile_commands.json
+CMakeUserPresets.json
+# Full-size originals; the repo has the JPEG versions
+/snapshots/*.png

@@ -1,0 +1,54 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: mac, os: macos-latest }
+          - { name: win, os: windows-latest }
+          # The oldest available Ubuntu, so the plugin runs on older systems too.
+          - { name: lin, os: ubuntu-22.04 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure --parallel 4
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plugin-${{ matrix.name }}
+          path: build/plugin/
+          if-no-files-found: error
+
+  # One folder that works on all three platforms.
+  package:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: plugin-*
+          path: plugin
+          merge-multiple: true
+      - name: Check that all platforms are present
+        run: |
+          for p in mac_x64 win_x64 lin_x64; do test -f plugin/xplane-upset/$p/xplane-upset.xpl; done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: xplane-upset
+          path: plugin/
