@@ -100,7 +100,7 @@ void GMeter::draw() const {
 
   const GZone zone = gZone(g_, band_);
   const bool out = zone == GZone::TooLow || zone == GZone::TooHigh;
-  const bool near = zone == GZone::NearLow || zone == GZone::NearHigh;
+  const bool nearLimit = zone == GZone::NearLow || zone == GZone::NearHigh;
   const GBand scale = gScale(band_);
   const double start = gAngleDeg(scale.min, scale), end = gAngleDeg(scale.max, scale);
   const double low = gAngleDeg(band_.min, scale), high = gAngleDeg(band_.max, scale);
@@ -134,17 +134,17 @@ void GMeter::draw() const {
     XPLMPolygon(fill, v.data(), static_cast<int>(v.size()));
   };
   pointer(0.97, 0.50, 7.5, black);
-  pointer(0.93, 0.52, 5.5, near ? amber : white);
+  pointer(0.93, 0.52, 5.5, nearLimit ? amber : white);
 
   // Readout
   char value[16];
   std::snprintf(value, sizeof value, "%+.1f", g_);
-  const uint32_t digits = near ? amber : white;
+  const uint32_t digits = nearLimit ? amber : white;
   text(0.34 * r, 0.012 * r, -0.112 * r, black, value);
   text(0.34 * r, 0, -0.10 * r, digits, value);
   text(0.11 * r, 0, -0.25 * r, digits, "G");
 
-  if (out || near) {
+  if (out || nearLimit) {
     const bool isHigh = zone == GZone::TooHigh || zone == GZone::NearHigh;
     const char* message = out ? (isHigh ? "TOO MUCH PULL" : "TOO MUCH PUSH")
                               : (isHigh ? "PULL LIMIT" : "PUSH LIMIT");
