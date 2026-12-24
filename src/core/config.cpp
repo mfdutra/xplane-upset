@@ -19,7 +19,9 @@ Config sanitized(Config c) {
   c.floorAglFt = std::clamp(c.floorAglFt, 1000.0, 40000.0);
   c.maxG = std::clamp(c.maxG, 1.5, 8.0);
   c.minG = std::clamp(c.minG, -4.0, 0.5);
-  c.gMeterMin = std::clamp(c.gMeterMin, -3.0, 0.5);
+  // Pilots should never go negative. Settings saved by 0.1.0-beta.1 hold its -0.5
+  // default, so a negative value becomes the current default instead of 0.
+  c.gMeterMin = c.gMeterMin < 0 ? Config{}.gMeterMin : std::min(c.gMeterMin, 0.5);
   c.gMeterMax = std::clamp(c.gMeterMax, 1.5, 8.0);
   return c;
 }

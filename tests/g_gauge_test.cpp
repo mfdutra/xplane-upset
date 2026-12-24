@@ -12,15 +12,15 @@ TEST_CASE("g zones for the default band") {
   CHECK(gZone(2.4, band) == GZone::NearHigh);
   CHECK(gZone(2.5, band) == GZone::NearHigh);
   CHECK(gZone(2.51, band) == GZone::TooHigh);
-  CHECK(gZone(-0.4, band) == GZone::NearLow);
-  CHECK(gZone(-0.51, band) == GZone::TooLow);
+  CHECK(gZone(0.6, band) == GZone::NearLow);
+  CHECK(gZone(0.49, band) == GZone::TooLow);
 }
 
 TEST_CASE("g scale leaves room beyond the band and clamps the pointer") {
   const GBand scale = gScale({});
-  CHECK(scale.min == -2);
+  CHECK(scale.min == -1);
   CHECK(scale.max == 4);
-  CHECK(gAngleDeg(-2, scale) == Approx(210));
-  CHECK(gAngleDeg(1, scale) == Approx(90));
+  CHECK(gAngleDeg(-1, scale) == Approx(210));
+  CHECK(gAngleDeg(1.5, scale) == Approx(90));
   CHECK(gAngleDeg(9, scale) == Approx(-30));
 }

@@ -6,7 +6,7 @@
 namespace upset {
 
 struct GBand {
-  double min = -0.5, max = 2.5;
+  double min = 0.5, max = 2.5;
 };
 
 enum class GZone { Safe, NearLow, NearHigh, TooLow, TooHigh };

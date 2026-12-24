@@ -29,3 +29,16 @@ TEST_CASE("config survives a save and load, and bad files give defaults") {
   std::filesystem::remove(file);
   CHECK(nlohmann::json(loadConfig(file)) == nlohmann::json(Config{}));
 }
+
+TEST_CASE("the g meter's lower limit is never negative") {
+  const auto lowLimit = [](double v) {
+    Config c;
+    c.gMeterMin = v;
+    return sanitized(c).gMeterMin;
+  };
+  CHECK(Config{}.gMeterMin == 0.5);
+  CHECK(lowLimit(-0.5) == 0.5);  // saved by 0.1.0-beta.1
+  CHECK(lowLimit(0) == 0);
+  CHECK(lowLimit(0.3) == 0.3);
+  CHECK(lowLimit(2) == 0.5);
+}

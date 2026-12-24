@@ -38,7 +38,7 @@ struct Config {
   double minG = -0.5;
 
   bool gMeter = true;       // show the g meter while recovering
-  double gMeterMin = -0.5;  // the band the pilot should stay in
+  double gMeterMin = 0.5;   // the band the pilot should stay in; never negative
   double gMeterMax = 2.5;
 };
 
