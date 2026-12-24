@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.24)
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "")
 
-project(xplane-upset VERSION 0.1.0 LANGUAGES C CXX)
+project(xplane-upset VERSION 0.1.1 LANGUAGES C CXX)
 set(UPSET_VERSION_SUFFIX "-beta.1")  # empty for a final release
 
 set(CMAKE_CXX_STANDARD 20)
